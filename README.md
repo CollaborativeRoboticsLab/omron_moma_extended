@@ -1,160 +1,125 @@
 # Omron MoMa extensions
 
-This repository holds optional MoMa additions, separate from the LD250 AMR and
-standard MoMa sensor configurations. 
+Optional Velodyne VLP-16 and Orbbec Femto Bolt integrations for the Omron MoMa.
 
-| Addition | Package | Description |
-|----------|-------------|-------------|
-| Velodyne VLP-16 | omron_moma_velodyne | Adds driver support and simulation for Velodyne VLP-16 lidar on the Omron MoMa platform |
-| Orbbec Femto Bolt | omron_moma_femtobolt | Integrates the Orbbec ROS 2 camera driver and simulated RGB-D camera with the Omron MoMa platform |
+| Package | Purpose |
+|---------|---------|
+| `omron_moma_velodyne` | Simulated Velodyne lidar |
+| `omron_moma_femtobolt` | Physical camera driver and simulated RGB-D camera |
+| `omron_moma_simulation_extended` | Gripper simulation with both sensors and RViz |
 
-## Omron MoMa Velodyne
+## Combined simulation
 
-The `omron_moma_velodyne` package adds driver support for velodyne lidar on the 
-Omron MoMa platform, along with simulation of a Velodyne VLP-16 lidar sensor with 
-the Omron MoMa platform.
+With the MoMa simulation and sensor packages in the workspace, build and source
+from the workspace root:
 
 ```bash
-## Install Velodyne driver
-sudo apt install ros-$ROS_DISTRO-velodyne
-
-## Build the Velodyne package
-colcon build --packages-select omron_moma_velodyne
-
-## Source the workspace and launch the simulation
-source install/setup.bash
-ros2 launch omron_moma_velodyne simulation.launch.py
+colcon build --packages-up-to omron_moma_simulation_extended
 ```
 
-The standalone launch accepts `world`, `gui`, `lidar`, and spawn pose arguments.
-RViz starts by default; pass `rviz:=false` to disable it.
-`lidar` controls the standard LD250 scanners independently of the Velodyne.
-The standalone model does not provide mobile-base or arm controllers.
-
-To combine the sensor with a separately installed MoMa simulation package,
-use its extension hook. For example:
+Choose a gripper simulation:
 
 ```bash
-## Launch Omron MoMa with Velodyne extension and rg2 gripper (or any other onrobot gripper)
+# OnRobot RG2
+source install/setup.bash
+ros2 launch omron_moma_simulation_extended simulation.launch.py \
+  gripper_family:=onrobot gripper:=rg2 world:=grasp_test
+
+# Custom soft two-finger gripper
+source install/setup.bash
+ros2 launch omron_moma_simulation_extended simulation.launch.py \
+  gripper_family:=custom gripper:=soft_two_fingers world:=warehouse
+```
+
+- OnRobot grippers: `none`, `rg2`, `rg6`, `vgc10`. Custom: `none`, `soft_two_fingers`.
+- Existing worlds: `empty`, `grasp_test`, `warehouse`.
+- RViz and the Gazebo GUI start by default; disable them with `rviz:=false` and `gui:=false`.
+- Controllers are disabled by default. Enable either `fixed_base_control:=true` or `mobile_base_control:=true`.
+- World, spawn, randomization, docking, and control options are forwarded. Run `ros2 launch omron_moma_simulation_extended simulation.launch.py --show-args` for all arguments.
+
+Both sensors are mounted relative to `controlbox`. Set `velodyne_xyz`,
+`velodyne_rpy`, `femtobolt_xyz`, and `femtobolt_rpy` to space-separated poses
+in meters and radians. The default positions (`0.4 0 0.4` and `0.4 -0.15 0.4`)
+are provisional; measure the actual mounts and check clearance and visibility.
+Do not run physical drivers or standalone simulations with the same topic and
+frame names simultaneously.
+
+## Individual sensor simulations
+
+```bash
+colcon build --packages-select omron_moma_velodyne omron_moma_femtobolt
+source install/setup.bash
+
+# Launch one sensor simulation
+ros2 launch omron_moma_velodyne simulation.launch.py
+ros2 launch omron_moma_femtobolt simulation.launch.py
+```
+
+These standalone simulations use a static MoMa without arm or base controllers.
+Both accept `world`, `gui`, `rviz`, `lidar`, and spawn pose arguments. To use
+one sensor with a gripper simulation, pass its extension to the existing hook:
+
+```bash
 ros2 launch omron_moma_onrobot simulation.launch.py gripper:=rg2 \
 	simulation_extension:=$(ros2 pkg prefix --share omron_moma_velodyne)/launch/velodyne.py
 
-## Launch Omron MoMa with Velodyne extension and soft two fingers gripper
 ros2 launch omron_moma_custom simulation.launch.py gripper:=soft_two_fingers \
-	simulation_extension:=$(ros2 pkg prefix --share omron_moma_velodyne)/launch/velodyne.py
+	simulation_extension:=$(ros2 pkg prefix --share omron_moma_femtobolt)/launch/femtobolt.py
 ```
 
-The `velodyne` frame is fixed to the MoMa `controlbox` frame. `velodyne_xyz`
-and `velodyne_rpy` are space-separated translation in meters and roll, pitch,
-yaw in radians, respectively. Their default (`0.4 0 0.4`, `0 0 0`) is a
-**provisional** position in front of the arm; measure and update it for the
-actual bracket, ensuring that the sensor has adequate clearance and visibility.
-
-The simulated cloud is published on `/velodyne_points` with frame `velodyne`.
-It approximates VLP-16 geometry and does not simulate Velodyne packets or
-device-specific point fields such as ring and per-point time. It does not
-configure the physical lidar or publish a hardware transform. When installing
-the device, add the measured fixed transform and configure its driver in this
-extension, ensuring that only one publisher owns the `velodyne` TF frame.
-
-## Omron MoMa Femto Bolt
-
-The `omron_moma_femtobolt` package wraps the
-[Orbbec ROS 2 driver](https://github.com/CollaborativeRoboticsLab/OrbbecSDK_ROS2).
-It is independent of the gripper and Velodyne packages. To install the driver
-and build the integration in this workspace:
+The hook accepts one extension at a time; use the combined simulation for both.
+To open the camera RViz configuration separately:
 
 ```bash
-## Clone and install the Orbbec SDK ROS 2 driver
+rviz2 -d $(ros2 pkg prefix --share omron_moma_femtobolt)/config/femtobolt.rviz \
+	--ros-args -p use_sim_time:=true
+```
+
+The simulated Velodyne publishes `/velodyne_points` in the `velodyne` frame. It
+approximates VLP-16 geometry, not packets or device-specific fields. For a real
+lidar, install `ros-$ROS_DISTRO-velodyne` and configure its driver and measured
+mount transform; ensure only one publisher owns the frame.
+
+The RGB-D simulation publishes color and depth images, camera info, and depth
+points under `/femtobolt`. Images use optical frames; the Gazebo depth cloud uses
+the forward-facing `femtobolt_depth_frame`. Its optics and body are approximate;
+IR, time-of-flight artifacts, registration, and IMU behavior are not simulated.
+
+## Physical Femto Bolt
+
+Install the [Orbbec ROS 2 driver](https://github.com/CollaborativeRoboticsLab/OrbbecSDK_ROS2),
+its dependencies, and the camera integration from the workspace root:
+
+```bash
 git clone https://github.com/CollaborativeRoboticsLab/OrbbecSDK_ROS2.git src/OrbbecSDK_ROS2
-
-## Install dependencies for the Orbbec SDK ROS 2 driver
 sudo apt install libgflags-dev libgoogle-glog-dev nlohmann-json3-dev \
-	ros-$ROS_DISTRO-image-transport ros-$ROS_DISTRO-image-publisher \ 
-	ros-$ROS_DISTRO-camera-info-manager \
-	ros-$ROS_DISTRO-diagnostic-updater ros-$ROS_DISTRO-diagnostic-msgs
-
-## Build the workspace up to the omron_moma_femtobolt package
+  ros-$ROS_DISTRO-image-transport ros-$ROS_DISTRO-image-publisher \
+  ros-$ROS_DISTRO-camera-info-manager ros-$ROS_DISTRO-diagnostic-updater \
+  ros-$ROS_DISTRO-diagnostic-msgs
 colcon build --packages-up-to omron_moma_femtobolt
-
-## Source the workspace and launch the camera node
 source install/setup.bash
 ros2 launch omron_moma_femtobolt camera.launch.py
 ```
 
-The camera must be accessible over USB. Follow the driver's installation
-instructions for its udev rules on the host and pass the USB device through to
-the container. The default name `femtobolt` publishes, among other topics:
+Follow the driver instructions for host udev rules and pass the USB device into
+the container. The default camera name is `femtobolt`, with color, depth, and IR
+topics under `/femtobolt`. The driver supplies calibration and optical transforms.
 
-- `/femtobolt/color/image_raw` and `/femtobolt/color/camera_info`
-- `/femtobolt/depth/image_raw`, `/femtobolt/depth/camera_info`, and `/femtobolt/depth/points`
-- `/femtobolt/ir/image_raw` and `/femtobolt/ir/camera_info`
-
-The driver supplies the camera calibration and optical-frame transforms. To
-connect its `femtobolt_link` to the robot, use a measured mounting transform
-in the robot description or opt in to this package's static transform:
+Connect `femtobolt_link` to the robot using a measured transform in the robot
+description, or enable the optional static transform:
 
 ```bash
 ros2 launch omron_moma_femtobolt camera.launch.py publish_mount_tf:=true \
-	parent_frame:=base_link mount_x:=0.0 mount_y:=0.0 mount_z:=0.0 \
-	mount_roll:=0.0 mount_pitch:=0.0 mount_yaw:=0.0
+  parent_frame:=base_link mount_x:=0.0 mount_y:=0.0 mount_z:=0.0 \
+  mount_roll:=0.0 mount_pitch:=0.0 mount_yaw:=0.0
 ```
 
-Replace the example translation in meters and roll, pitch, and yaw in radians
-with the measured pose of the driver camera-link frame relative to the parent.
-The transform is disabled by default; do not enable it when another node or
-robot description already publishes that camera link. `publish_tf:=false`
-disables the driver's camera-internal transforms when they are supplied elsewhere.
+Replace the example pose with measurements. Do not enable this transform if
+another publisher provides it. Set `publish_tf:=false` when camera-internal
+transforms are provided elsewhere.
 
-For multiple cameras, launch one instance per device with distinct
-`camera_name` values, select each using `serial_number` or `usb_port`, and set
-`device_num` to the number of connected devices. Color, depth, IR, point-cloud,
-colored-point-cloud, and depth-registration options can be set using the
-corresponding driver launch arguments. For the existing perception vision
-driver, set `driver.vision.DefaultDriver.topic` to
-`/femtobolt/color/image_raw`, or to the chosen camera's color topic.
-
-### Femto Bolt simulation
-
-The simulation uses Gazebo Sim's camera and depth-camera sensors and the
-`ros_gz_bridge` driver. After building and sourcing the package, launch a
-standalone, static MoMa with the simulated camera:
-
-```bash
-ros2 launch omron_moma_femtobolt simulation.launch.py
-```
-
-The launch accepts `world`, `gui`, `lidar`, and spawn pose arguments. RViz
-starts by default with color, depth, and point-cloud displays; pass `rviz:=false`
-to disable it. As with the standalone Velodyne simulation, it does not provide
-base or arm controllers.
-Alternatively, add the camera to a gripper simulation using its extension hook:
-
-```bash
-ros2 launch omron_moma_onrobot simulation.launch.py gripper:=rg2 \
-	simulation_extension:=$(ros2 pkg prefix --share omron_moma_femtobolt)/launch/femtobolt.py
-
-ros2 launch omron_moma_custom simulation.launch.py gripper:=soft_two_fingers \
-	simulation_extension:=$(ros2 pkg prefix --share omron_moma_femtobolt)/launch/femtobolt.py
-```
-
-For either gripper simulation, open the same RViz configuration separately:
-
-```bash
-rviz2 -d $(ros2 pkg prefix --share omron_moma_femtobolt)/config/femtobolt.rviz \
-  --ros-args -p use_sim_time:=true
-```
-
-The camera is fixed to `controlbox`. Set `femtobolt_xyz` and `femtobolt_rpy`
-to space-separated translation in meters and roll, pitch, yaw in radians. The
-default pose (`0.4 0 0.4`, `0 0 0`) is provisional and must be adjusted for
-the actual mounting bracket. The hook accepts one extension at a time; it does
-not combine the Femto Bolt and Velodyne extensions.
-
-The simulated color and depth images, camera info, and depth point cloud use
-the default hardware topic and optical-frame names. Color and depth are
-approximated as coincident pinhole cameras at 1280x720 and 640x576, respectively,
-at 30 Hz. Their fields of view, range, and camera body are approximate, not a
-calibration of a physical unit. Gazebo does not simulate the device's IR stream,
-time-of-flight artifacts, registration, IMU, or hardware-specific behavior. Do
-not run the physical camera driver with the same names at the same time.
+For multiple cameras, use distinct `camera_name` values, select each with
+`serial_number` or `usb_port`, and set `device_num` to the connected device
+count. Camera stream and point-cloud options are forwarded to the driver. For
+the perception vision driver, set `driver.vision.DefaultDriver.topic` to
+`/femtobolt/color/image_raw` or the selected camera's color topic.

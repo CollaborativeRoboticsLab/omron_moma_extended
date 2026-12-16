@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>omron_moma_simulation_extended</name>
+  <version>0.1.0</version>
+  <description>MoMa gripper simulation with Velodyne and Femto Bolt sensors.</description>
+  <maintainer email="maintainer@example.com">Maintainer</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>omron_moma_custom</exec_depend>
+  <exec_depend>omron_moma_onrobot</exec_depend>
+  <exec_depend>omron_moma_velodyne</exec_depend>
+  <exec_depend>omron_moma_femtobolt</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>python3-yaml</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

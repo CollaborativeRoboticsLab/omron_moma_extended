@@ -36,10 +36,17 @@ def configure(root, context):
     for stream, sensor_type, width, height, fov in (
             ('color', 'camera', '1280', '720', '1.57'),
             ('depth', 'depth_camera', '640', '576', '1.33')):
+        parent_frame = 'femtobolt_link'
+        if stream == 'depth':
+            parent_frame = 'femtobolt_depth_frame'
+            ET.SubElement(root, 'link', {'name': parent_frame})
+            joint = ET.SubElement(root, 'joint', {'name': 'femtobolt_depth_joint', 'type': 'fixed'})
+            ET.SubElement(joint, 'parent', {'link': 'femtobolt_link'})
+            ET.SubElement(joint, 'child', {'link': parent_frame})
         frame = f'femtobolt_{stream}_optical_frame'
         ET.SubElement(root, 'link', {'name': frame})
         joint = ET.SubElement(root, 'joint', {'name': f'femtobolt_{stream}_optical_joint', 'type': 'fixed'})
-        ET.SubElement(joint, 'parent', {'link': 'femtobolt_link'})
+        ET.SubElement(joint, 'parent', {'link': parent_frame})
         ET.SubElement(joint, 'child', {'link': frame})
         ET.SubElement(joint, 'origin', {'rpy': f'{-math.pi / 2} 0 {-math.pi / 2}'})
         topic = f'/femtobolt/{stream}/image_raw'
@@ -66,5 +73,5 @@ def configure(root, context):
         Node(package='ros_gz_bridge', executable='parameter_bridge', arguments=[
             '/femtobolt/depth/image_raw/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked',
         ], remappings=[('/femtobolt/depth/image_raw/points', '/femtobolt/depth/points')],
-            parameters=[{'override_frame_id': 'femtobolt_depth_optical_frame'}], output='screen'),
+            parameters=[{'override_frame_id': 'femtobolt_depth_frame'}], output='screen'),
     ]

@@ -1,4 +1,5 @@
 import importlib.util
+import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -36,11 +37,18 @@ def assert_sensor_description(root, nodes):
         assert sensor.findtext('camera/image/height') == height
         assert root.find(f"joint[@name='femtobolt_{stream}_optical_joint']/child").get('link') == (
             f'femtobolt_{stream}_optical_frame')
+    depth_joint = root.find("joint[@name='femtobolt_depth_joint']")
+    assert depth_joint.find('parent').get('link') == 'femtobolt_link'
+    assert depth_joint.find('child').get('link') == 'femtobolt_depth_frame'
+    assert depth_joint.find('origin') is None
+    assert root.find("joint[@name='femtobolt_depth_optical_joint']/parent").get('link') == 'femtobolt_depth_frame'
+    optical_rotation = root.find("joint[@name='femtobolt_depth_optical_joint']/origin").get('rpy')
+    assert [float(value) for value in optical_rotation.split()] == pytest.approx([-math.pi / 2, 0, -math.pi / 2])
     bridges = [node for node in nodes if isinstance(node, dict) and node.get('package') == 'ros_gz_bridge'
                and any(argument.startswith('/femtobolt/') for argument in node['arguments'])]
     assert len(bridges) == 2
     assert bridges[1]['remappings'] == [('/femtobolt/depth/image_raw/points', '/femtobolt/depth/points')]
-    assert bridges[1]['parameters'] == [{'override_frame_id': 'femtobolt_depth_optical_frame'}]
+    assert bridges[1]['parameters'] == [{'override_frame_id': 'femtobolt_depth_frame'}]
 
 
 @pytest.mark.parametrize('variant', ['onrobot', 'custom'])
