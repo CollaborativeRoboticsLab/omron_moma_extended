@@ -22,10 +22,10 @@ def create_simulation(context):
         'gui', 'world', 'randomize_boxes', 'box_seed', 'randomize_objects', 'object_seed',
         'fixed_base_control', 'mobile_base_control', 'lidar', 'docking',
         'dock_x', 'dock_y', 'dock_yaw', 'x', 'y', 'z', 'yaw', 'gripper',
-        'velodyne_xyz', 'velodyne_rpy', 'femtobolt_xyz', 'femtobolt_rpy',
+        'velodyne_xyz', 'velodyne_rpy', 'femtobolt_xyz', 'femtobolt_rpy', 'gripper_camera',
     )}
     if family == 'custom':
-        arguments['camera'] = LaunchConfiguration('camera')
+        arguments['camera'] = LaunchConfiguration('gripper_camera') if gripper == 'soft_two_fingers' else 'false'
     else:
         for name in ('mount_xyz', 'mount_rpy', 'tcp_xyz', 'tcp_rpy'):
             arguments[name] = LaunchConfiguration(name)
@@ -46,9 +46,9 @@ def generate_launch_description():
         'gripper_family': 'onrobot', 'gripper': 'none', 'gui': 'true', 'rviz': 'true',
         'world': 'empty', 'randomize_boxes': 'false', 'box_seed': '',
         'randomize_objects': 'false', 'object_seed': '', 'fixed_base_control': 'false',
-        'mobile_base_control': 'false', 'lidar': 'false', 'camera': 'false',
+        'mobile_base_control': 'false', 'lidar': 'false', 'gripper_camera': 'true',
         'docking': 'false', 'dock_x': '0.0', 'dock_y': '0.0', 'dock_yaw': '0.0',
-        'mount_xyz': '0 0 0', 'mount_rpy': '0 0 0', 'tcp_xyz': '0 0 0', 'tcp_rpy': '0 0 0',
+        'mount_xyz': '0 0 0', 'mount_rpy': '0 0 1.57079632679', 'tcp_xyz': '0 0 0', 'tcp_rpy': '0 0 0',
         'x': '0.0', 'y': '0.0', 'z': '0.0', 'yaw': '0.0',
         'velodyne_xyz': '0.4 0 0.4', 'velodyne_rpy': '0 0 0',
         'femtobolt_xyz': '0.4 -0.15 0.4', 'femtobolt_rpy': '0 0 0',

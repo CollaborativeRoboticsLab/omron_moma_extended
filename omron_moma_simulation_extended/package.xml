@@ -9,11 +9,14 @@
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>grasping_description</exec_depend>
   <exec_depend>omron_moma_custom</exec_depend>
   <exec_depend>omron_moma_onrobot</exec_depend>
   <exec_depend>omron_moma_velodyne</exec_depend>
   <exec_depend>omron_moma_femtobolt</exec_depend>
+  <exec_depend>realsense2_description</exec_depend>
   <exec_depend>rviz2</exec_depend>
+  <exec_depend>xacro</exec_depend>
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>python3-yaml</test_depend>
   <export><build_type>ament_cmake</build_type></export>

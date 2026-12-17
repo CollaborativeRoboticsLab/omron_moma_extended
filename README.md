@@ -35,6 +35,8 @@ ros2 launch omron_moma_simulation_extended simulation.launch.py \
 - Existing worlds: `empty`, `grasp_test`, `warehouse`.
 - RViz and the Gazebo GUI start by default; disable them with `rviz:=false` and `gui:=false`.
 - Controllers are disabled by default. Enable either `fixed_base_control:=true` or `mobile_base_control:=true`.
+- The wrist camera is enabled by default for custom and OnRobot grippers. Set `gripper_camera:=false` to disable it; its color feed is `/wrist_camera/color/image_raw` and its depth feed is `/wrist_camera/depth/image_rect_raw`. Gripperless simulations have no wrist camera. The OnRobot simulation uses the custom gripper's spacer, camera mount, and D435 model; verify clearance and measure the actual mount.
+- The OnRobot gripper defaults to a 90-degree wrist rotation. Set `mount_rpy` to override it. When the wrist camera is enabled, `mount_xyz` and `mount_rpy` are relative to the camera mount adapter rather than the flange.
 - World, spawn, randomization, docking, and control options are forwarded. Run `ros2 launch omron_moma_simulation_extended simulation.launch.py --show-args` for all arguments.
 
 Both sensors are mounted relative to `controlbox`. Set `velodyne_xyz`,

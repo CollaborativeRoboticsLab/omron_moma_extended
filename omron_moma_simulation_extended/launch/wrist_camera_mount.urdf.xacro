@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="wrist_camera_mount">
+  <xacro:include filename="$(find grasping_description)/xacro/tmee-spacer/tmee-spacer.urdf.xacro"/>
+  <xacro:include filename="$(find grasping_description)/xacro/camera/camera-mount.urdf.xacro"/>
+  <xacro:include filename="$(find realsense2_description)/urdf/_d435.urdf.xacro"/>
+
+  <xacro:tmee_spacer parent="flange" xyz="0 0 0" rpy="0 0 0"/>
+  <xacro:camera_mount parent="tmee_spacer_link" xyz="0 0 0.055" rpy="0 0 3.14"/>
+  <xacro:sensor_d435 parent="camera_mount_link" name="camera">
+    <origin xyz="0 -0.085 0.043" rpy="0 -1.57 1.57"/>
+  </xacro:sensor_d435>
+</robot>
