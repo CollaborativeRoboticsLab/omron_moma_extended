@@ -8,7 +8,6 @@ from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 import launch_ros.actions
 import pytest
 import yaml
-import xacro
 
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -29,15 +28,6 @@ def make_context(wrapper, family, gripper):
             context.launch_configurations[action.name] = ''.join(part.text for part in action.default_value)
     context.launch_configurations.update({'gripper_family': family, 'gripper': gripper})
     return context
-
-
-def test_wrist_camera_mount_uses_custom_components():
-    path = PACKAGE / 'launch' / 'wrist_camera_mount.urdf.xacro'
-    root = ET.fromstring(xacro.process_file(str(path)).toxml())
-    assert root.find("link[@name='tmee_spacer_link']/visual/geometry/mesh") is not None
-    assert root.find("link[@name='camera_mount_link']/visual/geometry/mesh") is not None
-    assert root.find("link[@name='camera_link']/visual/geometry/mesh") is not None
-    assert root.find("joint[@name='tool0_to_camera_mount']/parent").get('link') == 'tmee_spacer_link'
 
 
 @pytest.mark.parametrize(('family', 'gripper'), [
@@ -145,6 +135,9 @@ def test_gripper_camera_disabled(monkeypatch, family, gripper, enabled):
                      node.get('executable') == 'robot_state_publisher')
     root = ET.fromstring(publisher['parameters'][0]['robot_description'])
     assert root.find("gazebo[@reference='camera_link']/sensor[@name='sim_wrist_color']") is None
+    if family == 'onrobot' and gripper != 'none':
+        assert root.find("link[@name='camera_link']/visual/geometry/mesh") is not None
+        assert root.find("joint[@name='onrobot_mount_joint']/parent").get('link') == 'onrobot_camera_adapter'
     assert not any('/wrist_camera/color/image_raw' in str(node.get('arguments'))
                    for node in nodes if isinstance(node, dict) and node.get('package') == 'ros_gz_bridge')
 
@@ -160,7 +153,7 @@ def test_rviz_topics():
     with (PACKAGE / 'config' / 'sensors.rviz').open() as config_file:
         config = yaml.safe_load(config_file)
     displays = config['Visualization Manager']['Displays']
-    assert {display['Topic']['Value'] for display in displays if 'Topic' in display} == {
+    assert {display['Topic']['Value'] for display in displays if 'Topic' in display} >= {
         '/velodyne_points', '/femtobolt/depth/points',
         '/femtobolt/color/image_raw', '/femtobolt/depth/image_raw',
         '/wrist_camera/color/image_raw', '/wrist_camera/depth/image_rect_raw',

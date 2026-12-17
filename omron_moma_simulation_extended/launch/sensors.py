@@ -1,12 +1,10 @@
 import importlib.util
 import os
-import xml.etree.ElementTree as ET
 
 from ament_index_python.packages import get_package_share_directory
 from launch.conditions import evaluate_condition_expression
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-import xacro
 
 
 def configure(root, context):
@@ -23,15 +21,6 @@ def configure(root, context):
     family = LaunchConfiguration('gripper_family').perform(context)
     enabled = evaluate_condition_expression(context, [LaunchConfiguration('gripper_camera')])
     if family == 'onrobot' and gripper != 'none' and enabled:
-        mount_path = os.path.join(os.path.dirname(__file__), 'wrist_camera_mount.urdf.xacro')
-        mount = ET.fromstring(xacro.process_file(mount_path).toxml())
-        root.extend(mount)
-        ET.SubElement(root, 'link', {'name': 'onrobot_camera_adapter'})
-        joint = ET.SubElement(root, 'joint', {'name': 'onrobot_camera_adapter_joint', 'type': 'fixed'})
-        ET.SubElement(joint, 'parent', {'link': 'camera_mount_link'})
-        ET.SubElement(joint, 'child', {'link': 'onrobot_camera_adapter'})
-        ET.SubElement(joint, 'origin', {'xyz': '0 0 0.008'})
-        root.find("joint[@name='onrobot_mount_joint']/parent").set('link', 'onrobot_camera_adapter')
         path = os.path.join(get_package_share_directory('omron_moma_custom'), 'launch', 'simulation.launch.py')
         spec = importlib.util.spec_from_file_location('custom_wrist_camera', path)
         module = importlib.util.module_from_spec(spec)
